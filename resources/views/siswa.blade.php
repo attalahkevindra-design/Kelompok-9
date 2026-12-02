@@ -77,7 +77,7 @@
       class="p-5 space-y-4">
             @csrf
             <input type="hidden" name="_method" id="formMethod" value="POST">
-            <input type="hidden" id="inputIdSiswa" name="id_siswa">
+    <input type="hidden" id="inputIdSiswa" name="id_siswa">
 
             <div>
                 <label for="inputNis" class="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">NIS <span class="text-[11px] font-normal text-zinc-400">(opsional, unik)</span></label>
@@ -222,33 +222,37 @@ function renderSiswa() {
 
 function openSiswaModal(mode, id = null) {
     editingId = mode === 'edit' ? id : null;
+
     const modal = document.getElementById('siswaModal');
     const title = document.getElementById('siswaModalTitle');
     const form = document.getElementById('siswaForm');
+    const method = document.getElementById('formMethod');
 
     if (mode === 'edit') {
-        const s = siswaData.find(item => item.id_siswa === id);
+        const s = siswaData.find(item => item.id_siswa == id);
         if (!s) return;
+
         title.textContent = 'Edit Data Siswa';
+
+        form.action = `/siswa/${id}`;
+        method.value = 'PUT';
+
         document.getElementById('inputIdSiswa').value = s.id_siswa;
         document.getElementById('inputNis').value = s.nis || '';
         document.getElementById('inputNamaSiswa').value = s.nama_siswa;
         document.getElementById('inputKelasSiswa').value = s.kelas_siswa;
-            form.action = `/siswa/${id}`;
-        document.getElementById('formMethod').value = 'PUT';
     } else {
-            form.action = "{{ route('siswa.store') }}";
-        document.getElementById('formMethod').value = 'POST';
         title.textContent = 'Tambah Siswa Baru';
-        document.getElementById('siswaForm').reset();
-        document.getElementById('inputIdSiswa').value = '';
-            form.reset();
+
+        form.reset();
+        form.action = "{{ route('siswa.store') }}";
+        method.value = 'POST';
+
         document.getElementById('inputIdSiswa').value = '';
     }
 
     modal.classList.remove('hidden');
     modal.classList.add('flex');
-    document.getElementById('inputNis').focus();
 }
 
 function closeSiswaModal() {
@@ -261,12 +265,23 @@ function closeSiswaModal() {
 
 
 function deleteSiswa(id) {
-    const s = siswaData.find(item => item.id_siswa === id);
+    const s = siswaData.find(item => item.id_siswa == id);
+
     if (!s) return;
-    if (confirm(`Hapus data siswa "${s.nama_siswa}" dari daftar?`)) {
-        siswaData = siswaData.filter(item => item.id_siswa !== id);
-        renderSiswa();
-        showToast(`Data siswa ${s.nama_siswa} dihapus`);
+
+    if (confirm(`Yakin ingin menghapus siswa ${s.nama_siswa}?`)) {
+        const form = document.createElement('form');
+
+        form.method = 'POST';
+        form.action = `/siswa/${id}`;
+
+        form.innerHTML = `
+            @csrf
+            <input type="hidden" name="_method" value="DELETE">
+        `;
+
+        document.body.appendChild(form);
+        form.submit();
     }
 }
 
